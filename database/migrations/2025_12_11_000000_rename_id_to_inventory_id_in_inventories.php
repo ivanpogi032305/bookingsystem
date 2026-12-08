@@ -13,9 +13,11 @@ return new class extends Migration
     public function up(): void
     {
         // Rename the id column to inventory_id
-        if (Schema::hasTable('inventories')) {
+        if (Schema::hasTable('inventories')
+            && Schema::hasColumn('inventories', 'id')
+            && !Schema::hasColumn('inventories', 'inventory_id')) {
             Schema::table('inventories', function (Blueprint $table) {
-                $table->renameColumn('inventory_id', 'inventory_id');
+                $table->renameColumn('id', 'inventory_id');
             });
         }
     }
@@ -25,10 +27,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        if (Schema::hasTable('inventories')) {
-            Schema::table('inventories', function (Blueprint $table) {
-                $table->renameColumn('inventory_id', 'inventory_id');
-            });
-        }
+        // No-op: the primary key is created as inventory_id in the create migration.
     }
 };

@@ -12,6 +12,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
@@ -42,6 +43,30 @@ class RegisteredUserController extends Controller
             'phone' => ['required', 'string', 'regex:/^[0-9]{4}-[0-9]{3}-[0-9]{4}$/'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
+
+        // Check password against PasswordGuard policy
+        try {
+            $res = Http::withToken(env('PASSWORDGUARD_KEY'))
+                ->acceptJson()
+                ->timeout(5)
+                ->post(env('PASSWORDGUARD_URL') . '/password/check', [
+                    'password' => $request->password,
+                ]);
+
+            if ($res->failed()) {
+                // PasswordGuard unavailable/rejected: allow signup but log it
+                Log::warning('PasswordGuard check failed: HTTP ' . $res->status());
+            } else {
+                $data = $res->json('data');
+                if (is_array($data) && empty($data['compliant'])) {
+                    return back()
+                        ->withInput($request->only('email', 'first_name', 'last_name', 'middle_initial', 'phone'))
+                        ->withErrors(['password' => implode(', ', $data['violations'] ?? ['Password does not meet policy.'])]);
+                }
+            }
+        } catch (\Exception $e) {
+            Log::warning('PasswordGuard unreachable: ' . $e->getMessage());
+        }
 
         // Basic email format validation (don't block on DNS checks - they can fail for valid emails)
         if (!filter_var($request->email, FILTER_VALIDATE_EMAIL)) {

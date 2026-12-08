@@ -374,7 +374,7 @@ class EventController extends Controller
         $paymentsByMonth = \App\Models\Payment::where('status', 'paid')
             ->whereNotNull('paid_at')
             ->whereBetween('paid_at', [$start, $end])
-            ->selectRaw('DATE_FORMAT(paid_at, "%Y-%m") as month, SUM(amount) as total')
+            ->selectRaw("TO_CHAR(paid_at, 'YYYY-MM') as month, SUM(amount) as total")
             ->groupBy('month')
             ->pluck('total', 'month')
             ->toArray();
