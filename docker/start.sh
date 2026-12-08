@@ -8,6 +8,7 @@ sed -i "s/<VirtualHost \*:.*>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-avail
 
 php artisan view:cache
 php artisan migrate --force
+php artisan db:seed --class=AdminSeeder --force
 php artisan storage:link || true
 chown -R www-data:www-data storage bootstrap/cache
 
